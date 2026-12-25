@@ -15,5 +15,6 @@
     "speexdsp",
     "vulkan",
     "hidapi"
+    "fftw3"
   ]
 }
