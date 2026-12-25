@@ -102,11 +102,7 @@ jobs:
       - name: Setup shaderc
         run: |
           Copy-Item "${{ env.VULKAN_SDK }}Bin\shaderc_shared.dll" "${{ env.dep_folder }}\bin\" -Force
-          Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile .\shaderc.zip
-          Expand-Archive -LiteralPath "shaderc.zip" -DestinationPath "."
-          cp "./install/*" "./${{ env.dep_folder }}" -Force -Recurse
-          rm "./install" -r -force
-
+         
       - name: Make build directory
         run: |
           mkdir build
