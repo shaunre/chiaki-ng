@@ -1,3 +1,4 @@
+
 name: Build chiaki-ng Windows x86_64 (VC)
 
 on:
@@ -19,6 +20,7 @@ jobs:
       dep_folder: deps
       libplacebo_tag: v7.387.0
       sdl2_compat_tag: 2.32.74
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
 
     defaults:
       run:
@@ -40,7 +42,7 @@ jobs:
           echo Version $ver
           Invoke-WebRequest -UseBasicParsing -Uri "https://sdk.lunarg.com/sdk/download/$ver/windows/vulkansdk-windows-X64-$ver.exe" -OutFile VulkanSDK.exe
           echo Downloaded
-          .\VulkanSDK.exe --root ${{ env.VULKAN_SDK }}  --accept-licenses --default-answer --confirm-command install
+          .\VulkanSDK.exe --root ${{ env.VULKAN_SDK }} --accept-licenses --default-answer --confirm-command install
 
       - name: Set up Ninja
         run: choco install ninja
@@ -52,6 +54,7 @@ jobs:
 
       - name: Setup MSVC
         uses: ilammy/msvc-dev-cmd@v1
+
       - name: Setup Qt
         uses: jurplel/install-qt-action@v4
         with:
@@ -62,8 +65,6 @@ jobs:
           modules: 'qtwebengine qtpositioning qtwebchannel qtwebsockets qtserialport'
 
       - name: Install pip dependencies
-
-
         run: |
           ${{ env.pythonLocation }}\python.exe -m pip install --upgrade pip
           ${{ env.pythonLocation }}\python.exe -m pip install --upgrade setuptools wheel
@@ -102,7 +103,6 @@ jobs:
       - name: Setup shaderc
         run: |
           Copy-Item "${{ env.VULKAN_SDK }}Bin\shaderc_shared.dll" "${{ env.dep_folder }}\bin\" -Force
-         
 
       - name: Make build directory
         run: |
