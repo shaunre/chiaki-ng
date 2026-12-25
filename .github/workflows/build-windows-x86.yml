@@ -16,7 +16,7 @@ jobs:
       CXX: clang-cl.exe
       VULKAN_SDK: C:\VulkanSDK\
       triplet: x64-windows
-      vcpkg_baseline: 42bb0d9e8d4cf33485afb9ee2229150f79f61a1f
+      vcpkg_commit: a1aebfa9d5eae7cf493e0a706b43915d687bb860
       dep_folder: deps
       libplacebo_tag: v7.387.0
       sdl2_compat_tag: 2.32.74
@@ -111,7 +111,7 @@ jobs:
       - name: Setup vcpkg
         uses: lukka/run-vcpkg@v11
         with:
-          vcpkgGitCommitId: ${{ env.vcpkg_baseline }}
+          vcpkgGitCommitId: ${{ env.vcpkg_commit }}
           runVcpkgInstall: true
           vcpkgJsonGlob: "vcpkg.json"
 
