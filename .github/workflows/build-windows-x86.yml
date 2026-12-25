@@ -11,6 +11,7 @@ jobs:
   build-win_x64:
     name: Build chiaki-ng win_x64 (VC)
     runs-on: windows-latest
+
     env:
       CC: clang-cl.exe
       CXX: clang-cl.exe
@@ -157,30 +158,64 @@ jobs:
         run: |
           cmake --build build --config Release --clean-first --target chiaki
 
+      # UPDATED: Automatically collect runtime DLL dependencies
       - name: Prepare Qt deployment package
         run: |
           mkdir chiaki-ng-Win
-          cp build\gui\chiaki.exe chiaki-ng-Win
-          cp build\third-party\cpp-steam-tools\cpp-steam-tools.dll chiaki-ng-Win
-          cp scripts\qtwebengine_import.qml gui\src\qml\
-          cp "${env:VCPKG_INSTALLED_DIR}\${{ env.triplet }}\bin\libcrypto-*-x64.dll" chiaki-ng-Win
-          cp "${env:VCPKG_INSTALLED_DIR}\${{ env.triplet }}\bin\libssl-*-x64.dll" chiaki-ng-Win
-          cp "${{ github.workspace }}\${{ env.dep_folder }}\bin\SDL2.dll" chiaki-ng-Win
-          cp "${{ github.workspace }}\${{ env.dep_folder }}\bin\SDL3.dll" chiaki-ng-Win
-          cp "${env:VCPKG_INSTALLED_DIR}\${{ env.triplet }}\bin\hidapi.dll" chiaki-ng-Win
-          cp "${env:VCPKG_INSTALLED_DIR}\${{ env.triplet }}\bin\fftw3.dll" chiaki-ng-Win
-          cp "${env:VCPKG_INSTALLED_DIR}\${{ env.triplet }}\bin\opus.dll" chiaki-ng-Win
-          cp "${env:VCPKG_INSTALLED_DIR}\${{ env.triplet }}\bin\libspeexdsp.dll" chiaki-ng-Win
-          cp "${env:VCPKG_INSTALLED_DIR}\${{ env.triplet }}\bin\miniupnpc.dll" chiaki-ng-Win
-          cp "${env:VCPKG_INSTALLED_DIR}\${{ env.triplet }}\bin\json-c.dll" chiaki-ng-Win
-          cp "${{ github.workspace }}\${{ env.dep_folder }}\bin\swresample-*.dll" chiaki-ng-Win
-          cp "${{ github.workspace }}\${{ env.dep_folder }}\bin\avcodec-*.dll" chiaki-ng-Win
-          cp "${{ github.workspace }}\${{ env.dep_folder }}\bin\avutil-*.dll" chiaki-ng-Win
-          cp "${{ github.workspace }}\${{ env.dep_folder }}\bin\avformat-*.dll" chiaki-ng-Win
-          cp "${{ github.workspace }}\${{ env.dep_folder }}\bin\libplacebo-*.dll" chiaki-ng-Win
-          cp "${{ github.workspace }}\${{ env.dep_folder }}\bin\shaderc_shared.dll" chiaki-ng-Win
-          cp "${{ github.workspace }}\${{ env.dep_folder }}\bin\spirv-cross-c-shared.dll" chiaki-ng-Win
+
+          # Main executable and Steam tools
+          Copy-Item "build\gui\chiaki.exe" "chiaki-ng-Win\"
+          Copy-Item "build\third-party\cpp-steam-tools\cpp-steam-tools.dll" "chiaki-ng-Win\"
+
+          # Qt WebEngine QML import
+          Copy-Item "scripts\qtwebengine_import.qml" "gui\src\qml\"
+
+          # Collect all vcpkg runtime DLLs
+          $vcpkgBin = Join-Path $env:VCPKG_INSTALLED_DIR "${{ env.triplet }}\bin"
+
+          if (!(Test-Path $vcpkgBin)) {
+            throw "vcpkg bin directory not found: $vcpkgBin"
+          }
+
+          $vcpkgDlls = Get-ChildItem -Path $vcpkgBin -Filter "*.dll" -File
+
+          if ($vcpkgDlls.Count -eq 0) {
+            throw "No DLLs found in vcpkg bin directory."
+          }
+
+          Copy-Item -Path $vcpkgDlls.FullName -Destination "chiaki-ng-Win\" -Force
+
+          # Collect all dependency DLLs
+          $depsBin = Join-Path "${{ github.workspace }}" "${{ env.dep_folder }}\bin"
+
+          if (!(Test-Path $depsBin)) {
+            throw "Dependencies bin directory not found: $depsBin"
+          }
+
+          $depsDlls = Get-ChildItem -Path $depsBin -Filter "*.dll" -File
+
+          if ($depsDlls.Count -eq 0) {
+            throw "No DLLs found in dependencies bin directory."
+          }
+
+          Copy-Item -Path $depsDlls.FullName -Destination "chiaki-ng-Win\" -Force
+
+          # Deploy Qt dependencies
           windeployqt.exe --no-translations --qmldir=gui\src\qml --release chiaki-ng-Win\chiaki.exe
+
+          # Verify the previously missing DLLs
+          $requiredFiles = @(
+            "lcms2-2.dll",
+            "event_core.dll"
+          )
+
+          foreach ($file in $requiredFiles) {
+            if (!(Test-Path "chiaki-ng-Win\$file")) {
+              throw "Required runtime file missing: $file"
+            }
+          }
+
+          Write-Host "All required runtime DLLs successfully packaged."
 
       - name: Package chiaki-ng
         run: |
