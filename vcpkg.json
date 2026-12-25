@@ -1,3 +1,4 @@
+
 {
   "name": "chiaki-ng",
   "version": "1.9.9",
@@ -12,6 +13,7 @@
     "opus",
     "lcms",
     "speexdsp",
-    "vulkan"
+    "vulkan",
+    "hidapi"
   ]
 }
