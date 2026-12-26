@@ -16,6 +16,6 @@
     "vulkan",
     "hidapi",
     "fftw3",
-    "shaerc"
+    "shaderc"
   ]
 }
